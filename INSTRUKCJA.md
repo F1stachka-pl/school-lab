@@ -7,12 +7,15 @@ Każdy z nas uruchamia panel na swoim Macu. Oba Maki muszą mieć **tę samą we
 > Twój panel „zaktualizuje” wszystkie PC do starej wersji. Stary agent nie umie sam znaleźć panelu po zmianie adresu IP Maca.
 > **Przed każdym uruchomieniem panelu pobierz aktualizację** (punkt 3).
 
-## 1. Czego nie ma w repozytorium
+## 1. Czego nie ma w repozytorium w zwykłej postaci
 
 - **`data/`**: klucz SSH, który daje pełny dostęp do wszystkich PC, token i hasło panelu oraz lista PC.
-  Skopiuj ten folder z Maca kolegi przez **AirDrop** albo pendrive. Nigdy nie wrzucaj go do repozytorium ani do internetu.
-- **`files/apps/`**: instalatory programów (LibreOffice ma 373 MB). Skopiuj go razem z `data/`.
-  Bez niego panel działa, ale przycisk **Send** przy programie nie zadziała.
+  W repozytorium jest tylko jako zaszyfrowany plik **`data.enc`**. Hasło dostaniesz od kolegi **telefonicznie albo osobiście**.
+  Nie zapisuj go w mailu ani w komunikatorze. Nigdy nie wrzucaj odszyfrowanego folderu `data/` do repozytorium.
+- **`files/apps/`**: instalatory programów (LibreOffice ma 373 MB). Leżą w GitHub jako Release **„instalatory”**.
+  Bez nich panel działa, ale przycisk **Send** przy programie nie zadziała.
+
+Oba foldery pobiera i rozpakowuje **`pobierz-dane.command`** (punkt 2, krok 3).
 
 ## 2. Pierwsze pobranie
 
@@ -20,9 +23,15 @@ Każdy z nas uruchamia panel na swoim Macu. Oba Maki muszą mieć **tę samą we
    Zaproszenie przychodzi mailem: otwórz je i kliknij „Accept invitation”.
 2. W GitHub Desktop: **File → Clone repository** → zakładka **GitHub.com** → wybierz `school-lab`.
    W polu **Local path** wybierz Biurko (`Desktop`). Kliknij **Clone**.
-3. Do folderu `Desktop/school-lab` skopiuj foldery **`data/`** i **`files/apps/`** od kolegi (punkt 1).
-   Jeśli masz już starą kopię panelu, zastąp jej `data/` nowym: stara lista PC ma nieaktualne adresy.
+3. W Finderze otwórz `Desktop/school-lab` i kliknij dwa razy **`pobierz-dane.command`**.
+   Jeśli macOS zablokuje plik: kliknij go prawym przyciskiem → **Otwórz** → **Otwórz**.
+   - Wpisz hasło do danych od kolegi i naciśnij **Enter**. Podczas wpisywania nie widać znaków.
+   - Za pierwszym razem skrypt poprosi o zalogowanie do GitHub: naciśnij **Enter**, w przeglądarce wpisz pokazany kod i kliknij **Authorize**.
+   - Pobieranie instalatorów (ok. 580 MB) trwa kilka minut. Na końcu pojawi się „Gotowe”.
+   - Jeśli masz już starą kopię `data/`, skrypt zachowa ją jako `data.bak-…`.
 4. Jeśli macOS poprosi o „narzędzia wiersza poleceń” (python3), kliknij **Instaluj** i poczekaj.
+
+Gdy kolega zmieni dane (nowe programy, nowe PC), poinformuje Cię. Wtedy zrób **Pull** i uruchom `pobierz-dane.command` ponownie.
 
 ## 3. Aktualizacja (przed każdym uruchomieniem)
 
@@ -47,7 +56,7 @@ Nie zmieniaj plików w folderze, chyba że chcesz wysłać zmianę: wtedy GitHub
 - PC same znajdują działający panel w sieci, także gdy Mac dostanie nowy adres IP.
   Trwa to ok. 1 minuty od uruchomienia panelu.
 - Programy dodane w **Setup → Programs** i lista PC są zapisywane tylko na Macu, na którym je dodano (folder `data/`).
-  Po większych zmianach skopiujcie `data/` i `files/apps/` na drugiego Maca.
+  Po większych zmianach trzeba zaktualizować `data.enc` i Release „instalatory” (Claude Code zrobi to na prośbę), a drugi Mac uruchamia `pobierz-dane.command`.
 - Mac musi być w tej samej sieci Wi-Fi co PC (`IAMSCHOOL`).
 
 ## 6. Gdy coś nie działa
@@ -56,7 +65,8 @@ Nie zmieniaj plików w folderze, chyba że chcesz wysłać zmianę: wtedy GitHub
 |---|---|
 | Panel nie widzi żadnego PC | Sprawdź, czy panel kolegi jest wyłączony, poczekaj 2 minuty. Sprawdź, czy Mac jest w sieci `IAMSCHOOL`. |
 | `start.command` od razu się zamyka | Panel już działa w innym oknie albo port 8765 jest zajęty. Zamknij inne okna Terminala. |
-| „Send” przy programie kończy się błędem | Sprawdź, czy masz folder `files/apps/` od kolegi. Duże programy instaluj partiami, Wi-Fi w klasie jest wolne. |
+| „Send” przy programie kończy się błędem | Sprawdź, czy masz folder `files/apps/` (uruchom ponownie `pobierz-dane.command`). Duże programy instaluj partiami, Wi-Fi w klasie jest wolne. |
+| `pobierz-dane.command` pisze „Zle haslo” | Wpisz hasło jeszcze raz, dokładnie z myślnikami i małymi literami. |
 | Po aktualizacji PC na chwilę znikają z panelu | To normalne: PC pobierają nowego agenta, trwa to kilka minut. |
 
 Szczegóły techniczne (po rosyjsku): `README.md`.
