@@ -11,3 +11,9 @@ files/*.zip
 *.log
 lo-raport.txt
 .DS_Store
+
+# OSINT lesson answers (answer key, checker with every case's answers, deterministic generator).
+# They are in lessons.enc, encrypted like data.enc; pobierz-dane.command unpacks them.
+lessons/osint/klucz.txt
+lessons/osint/2-sprawdz.ps1
+lessons/osint/make-sprawa.py

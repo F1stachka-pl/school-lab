@@ -12,22 +12,24 @@ Każdy z nas uruchamia panel na swoim Macu. Oba Maki muszą mieć **tę samą we
 - **`data/`**: klucz SSH, który daje pełny dostęp do wszystkich PC, token i hasło panelu oraz lista PC.
   W repozytorium jest tylko jako zaszyfrowany plik **`data.enc`**. Hasło dostaniesz od kolegi **telefonicznie albo osobiście**.
   Nie zapisuj go w mailu ani w komunikatorze. Nigdy nie wrzucaj odszyfrowanego folderu `data/` do repozytorium.
+- **Klucz odpowiedzi i sprawdzanie lekcji OSINT** (`klucz.txt`, `2-sprawdz.ps1`, `make-sprawa.py`): repozytorium jest publiczne,
+  więc uczniowie mogliby je znaleźć. Są w zaszyfrowanym pliku **`lessons.enc`**, z tym samym hasłem.
 - **`files/apps/`**: instalatory programów (LibreOffice ma 373 MB). Leżą w GitHub jako Release **„instalatory”**.
   Bez nich panel działa, ale przycisk **Send** przy programie nie zadziała.
 
-Oba foldery pobiera i rozpakowuje **`pobierz-dane.command`** (punkt 2, krok 3).
+Wszystko pobiera i rozpakowuje **`pobierz-dane.command`** (punkt 2, krok 3). Konto GitHub nie jest potrzebne.
 
 ## 2. Pierwsze pobranie
 
-1. Zainstaluj **GitHub Desktop**: https://desktop.github.com. Zaloguj się kontem GitHub, które dostało zaproszenie do repozytorium.
-   Zaproszenie przychodzi mailem: otwórz je i kliknij „Accept invitation”.
-2. W GitHub Desktop: **File → Clone repository** → zakładka **GitHub.com** → wybierz `school-lab`.
+1. Zainstaluj **GitHub Desktop**: https://desktop.github.com. Przy pierwszym uruchomieniu możesz pominąć logowanie
+   („Skip this step”); konto nie jest potrzebne.
+2. W GitHub Desktop: **File → Clone repository** → zakładka **URL** → wpisz `https://github.com/293548/school-lab.git`.
    W polu **Local path** wybierz Biurko (`Desktop`). Kliknij **Clone**.
 3. W Finderze otwórz `Desktop/school-lab` i kliknij dwa razy **`pobierz-dane.command`**.
    Jeśli macOS zablokuje plik: kliknij go prawym przyciskiem → **Otwórz** → **Otwórz**.
    - Wpisz hasło do danych od kolegi i naciśnij **Enter**. Podczas wpisywania nie widać znaków.
-   - Za pierwszym razem skrypt poprosi o zalogowanie do GitHub: naciśnij **Enter**, w przeglądarce wpisz pokazany kod i kliknij **Authorize**.
    - Pobieranie instalatorów (ok. 580 MB) trwa kilka minut. Na końcu pojawi się „Gotowe”.
+     Jeśli internet się zerwie, uruchom skrypt ponownie: pobieranie wznowi się.
    - Jeśli masz już starą kopię `data/`, skrypt zachowa ją jako `data.bak-…`.
 4. Jeśli macOS poprosi o „narzędzia wiersza poleceń” (python3), kliknij **Instaluj** i poczekaj.
 
