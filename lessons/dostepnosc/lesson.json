@@ -1,0 +1,24 @@
+{
+  "title": "Accessibility",
+  "subtitle": "Ułatwienia dostępu · 6 klientów · KLIENT.txt",
+  "steps": [
+    {
+      "label": "Start",
+      "script": "1-start.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Next Client",
+      "script": "3-nastepny.ps1"
+    },
+    {
+      "label": "Reset…",
+      "script": "4-reset.ps1",
+      "destructive": true,
+      "confirm": "Turns off high contrast and sticky keys, restores every accessibility setting saved at Start, closes Magnifier and the on-screen keyboard, removes KLIENT.txt and SIGNS THE STUDENT OUT (unsaved work is lost). Run Check first: the scores are not kept anywhere else."
+    }
+  ]
+}

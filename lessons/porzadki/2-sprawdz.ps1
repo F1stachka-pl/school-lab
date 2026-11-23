@@ -16,7 +16,7 @@ function Names([string]$folder) {
 $found = [ordered]@{}
 foreach ($g in $Groups.Keys) { $found[$g] = Find-Folder $g }
 $pts = [ordered]@{}
-# Nie $found.Values: w PowerShell 5.1 kropka na słowniku czyta klucz „Values”, a nie listę wartości.
+# Nie $found.Values: brak folderu to pusty wynik funkcji, a potok pomija takie wartości (licznik był 0).
 $pts['foldery'] = -not @($Groups.Keys | Where-Object { -not $found[$_] }).Count
 foreach ($g in $Groups.Keys) {
   $have = Names $found[$g]
