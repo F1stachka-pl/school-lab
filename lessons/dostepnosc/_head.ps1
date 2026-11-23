@@ -109,7 +109,7 @@ Nie słyszę dźwięków powiadomień, chcę je widzieć na ekranie.
 A powiadomienia znikają, zanim zdążę je przeczytać: chcę je widzieć co najmniej pół minuty.
 '@; checks = [ordered]@{
     'dźwięk mono'                   = { (Num (Val 'Software\Microsoft\Multimedia\Audio' 'AccessibilityMonoMixState') 0) -eq 1 }
-    'alerty dźwiękowe na ekranie'   = { ((Num (Val 'Control Panel\Accessibility\SoundSentry' 'Flags') 0) -band 1) -eq 1 -or (Num (Val 'Control Panel\Accessibility\SoundSentry' 'WindowsEffect') 0) -gt 0 }
+    'alerty dźwiękowe na ekranie'   = { ((Num (Val 'Control Panel\Accessibility\SoundSentry' 'Flags') 0) -band 1) -eq 1 }
     'powiadomienia dłużej (min. 30 s)' = { (Num (Val 'Control Panel\Accessibility' 'MessageDuration') 5) -ge 30 }
   } }
 )
@@ -119,7 +119,8 @@ function Test-Case([int]$i) {
   foreach ($k in $Cases[$i].checks.Keys) { if (& $Cases[$i].checks[$k]) { $ok += $k } else { $miss += $k } }
   @{ ok = $ok; miss = $miss }
 }
-function Load-State { if (Test-Path $stateF) { Get-Content $stateF -Raw | ConvertFrom-Json } }
+# -Encoding UTF8: bez tego PowerShell 5.1 czyta plik jako ANSI i psuje polskie litery w nazwach ustawień.
+function Load-State { if (Test-Path $stateF) { Get-Content $stateF -Raw -Encoding UTF8 | ConvertFrom-Json } }
 function Save-State($s) { [IO.File]::WriteAllText($stateF, ($s | ConvertTo-Json -Depth 5)) }
 function Case-Of($s) { ([int]$s.first + [int]$s.round) % $Cases.Count }
 # Ustawienia innych klientów, które są włączone, a na Start nie były.

@@ -48,7 +48,9 @@ if (Test-Path $snapF) {
   Mount-Hive
   try {
     $n = 0
-    foreach ($x in @(Get-Content $snapF -Raw | ConvertFrom-Json)) {
+    # Najpierw do zmiennej: w PowerShell 5.1 ConvertFrom-Json oddaje całą tablicę jako jeden obiekt.
+    $list = Get-Content $snapF -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($x in $list) {
       $p = "$R\$($x.k)"
       if ($x.kind) {
         if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }
@@ -66,5 +68,9 @@ if (Test-Path $snapF) {
 } else { $msg = @('brak zapisu z Start: ustawień nie przywracam') + $msg }
 Remove-Item $stateF, $card -Force -ErrorAction SilentlyContinue
 $sess = Student-Session
-if ($sess) { & logoff.exe $sess; $msg += 'uczeń wylogowany' }
+if ($sess) {
+  # Nie logoff.exe: Windows 10 Home go nie ma.
+  Add-Type -Namespace LabA11y -Name Wts -MemberDefinition '[DllImport("wtsapi32.dll", SetLastError = true)] public static extern bool WTSLogoffSession(IntPtr server, int session, bool wait);'
+  if ([LabA11y.Wts]::WTSLogoffSession([IntPtr]::Zero, [int]$sess, $false)) { $msg += 'uczeń wylogowany' } else { $msg += 'uwaga: nie udało się wylogować ucznia, zrób to ręcznie' }
+}
 $msg | ForEach-Object { Write-Output $_ }
