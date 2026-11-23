@@ -1,0 +1,24 @@
+{
+  "title": "OSINT",
+  "subtitle": "Cyfrowy ślad · teczka @natka.k · dossier.txt",
+  "steps": [
+    {
+      "label": "Send Case…",
+      "type": "file"
+    },
+    {
+      "label": "Unpack",
+      "script": "1-rozpakuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Removes the Sprawa folder, sprawa.zip and dossier.txt from the student desktop. Run Check first: the students' answers are not kept anywhere else."
+    }
+  ]
+}

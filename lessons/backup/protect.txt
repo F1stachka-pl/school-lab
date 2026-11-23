@@ -1,0 +1,7 @@
+﻿PROTECT.TXT
+
+To jest Twoja ważna praca. Wpisz poniżej swoje imię i kilka zdań.
+Zrób kopię zapasową tego pliku tak, żeby przetrwała awarię komputera.
+
+Imię:
+

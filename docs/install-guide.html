@@ -1,0 +1,216 @@
+<title>Подключение ПК к панели</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;650;750&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of numbered steps, with a 20-computer progress board at the end. */
+:root {
+  --bg: #f6f8f6;
+  --surface: #ffffff;
+  --fg: #18201b;
+  --muted: #56615a;
+  --line: #dde3de;
+  --mint: #2c7a4b;
+  --mint-soft: #e3f1e8;
+  --warn: #8a4b00;
+  --warn-soft: #fdf0dc;
+  --code-bg: #eef2ef;
+  --display: "Onest", "Segoe UI", system-ui, sans-serif;
+  --body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121614; --surface: #1b211e; --fg: #e8eee9; --muted: #a3ada6; --line: #2d3530;
+    --mint: #6fcf97; --mint-soft: #1d3326; --warn: #ffb84d; --warn-soft: #3d2e17; --code-bg: #232a26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1b211e; --fg: #e8eee9; --muted: #a3ada6; --line: #2d3530;
+  --mint: #6fcf97; --mint-soft: #1d3326; --warn: #ffb84d; --warn-soft: #3d2e17; --code-bg: #232a26;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+main { max-width: 720px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 5vw, 38px); font-weight: 750; line-height: 1.15; }
+h2 { font-size: 22px; font-weight: 650; display: flex; align-items: baseline; gap: 12px; }
+h2 .part { font: 600 13px var(--body); color: var(--mint); letter-spacing: 0.06em; text-transform: uppercase; }
+p { margin: 0; }
+.lead { color: var(--muted); font-size: 17px; max-width: 60ch; }
+a { color: var(--mint); text-underline-offset: 3px; }
+code, kbd {
+  font-family: var(--mono); font-size: 0.86em; background: var(--code-bg);
+  padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+}
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; background: var(--surface); }
+section { display: grid; gap: 14px; min-width: 0; }
+
+.need { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 8px; }
+.need h3 { margin: 0; font: 600 14px var(--body); color: var(--muted); }
+.need ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+.warn {
+  background: var(--warn-soft); color: var(--fg); border-radius: 12px; padding: 14px 18px;
+  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
+}
+.warn .mark { font: 750 18px var(--display); color: var(--warn); line-height: 1.3; }
+.warn strong { color: var(--warn); }
+
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: step; }
+ol.steps > li {
+  counter-increment: step; position: relative; padding-left: 44px; min-width: 0;
+}
+ol.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0;
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font: 650 14px var(--display); color: var(--mint); background: var(--mint-soft);
+}
+ol.steps ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.note { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+.cmd { background: var(--code-bg); border-radius: 8px; padding: 10px 14px; overflow-x: auto; margin-top: 6px; }
+.cmd code { background: none; padding: 0; font-size: 14px; }
+
+.editions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+.edition { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.edition strong { font-family: var(--display); font-weight: 650; }
+.edition span { color: var(--muted); font-size: 14px; }
+
+dl.trouble { margin: 0; display: grid; gap: 12px; }
+dl.trouble dt { font-weight: 600; }
+dl.trouble dd { margin: 2px 0 0; color: var(--muted); }
+
+/* Progress board: one tile per computer, click to advance its state. */
+.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pc {
+  appearance: none; font: inherit; color: var(--fg); cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
+  padding: 8px 4px; display: grid; justify-items: center; gap: 2px; min-height: 64px;
+}
+.pc b { font: 650 20px var(--display); font-variant-numeric: tabular-nums; }
+.pc small { font-size: 11px; color: var(--muted); }
+.pc[data-state="1"] { border-color: var(--mint); }
+.pc[data-state="2"] { background: var(--mint-soft); border-color: var(--mint); }
+.pc[data-state="2"] small { color: var(--mint); font-weight: 600; }
+.pc:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 14px; }
+.reset { appearance: none; border: 0; background: none; color: var(--mint); font: inherit; font-size: 14px; cursor: pointer; padding: 0; justify-self: start; }
+@media (max-width: 420px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>
+
+<main>
+  <header style="display:grid;gap:10px">
+    <h1>Подключение компьютеров с Windows 10 к панели учителя</h1>
+    <p class="lead">Эта инструкция для 20 компьютеров. На каждом ты готовишь Windows, а потом одной командой подключаешь его к панели учителя. Переустанавливать Windows не нужно.</p>
+  </header>
+
+  <div class="need">
+    <h3>Что нужно</h3>
+    <ul>
+      <li>Windows 10 версии 1809 или новее, редакция Pro или Education. В Windows 10 Home не работают сообщения ученикам.</li>
+      <li>Учётная запись администратора на каждом компьютере и её пароль.</li>
+      <li>Wi-Fi, к которому подключён Mac учителя, и его пароль.</li>
+      <li>От учителя: адрес установщика, например <code>http://192.168.8.163:8765/setup</code>.</li>
+      <li>Наклейки с номерами 01–20 на компьютеры, если номеров ещё нет.</li>
+    </ul>
+  </div>
+
+  <div class="warn" role="note">
+    <span class="mark">!</span>
+    <p><strong>Установщик меняет имя компьютера и включает автоматический вход ученика</strong> (пользователь <code>student</code>). Компьютер станет компьютером класса. Он также удаляет игры и встроенные приложения Windows. Не запускай его на личном или учительском компьютере.</p>
+  </div>
+
+  <section>
+    <h2><span class="part">Часть 1</span>Подготовить Windows</h2>
+    <p class="note" style="margin:0">Повтори для каждого компьютера. Около 5 минут на один.</p>
+    <ol class="steps">
+      <li>Подключи компьютер к Wi-Fi класса, к той же сети, что и Mac учителя. В окне подключения оставь галочку <strong>Подключаться автоматически</strong>.</li>
+      <li>Войди под учётной записью администратора.</li>
+      <li>Проверь версию Windows: нажми <kbd>Win</kbd> + <kbd>R</kbd>, введи <code>winver</code> и нажми <kbd>Enter</kbd>. Версия должна быть <strong>1809</strong> или больше, например 22H2.</li>
+      <li>Если стоит сторонний антивирус со своим брандмауэром (Kaspersky, ESET, Avast), скажи учителю. Панель управляет интернетом через Брандмауэр Windows.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="part">Часть 2</span>Запустить установщик</h2>
+    <p class="note" style="margin:0">Перед этим учитель должен открыть на своём Mac приложение Classroom Panel. Около 10–15 минут на компьютер.</p>
+    <ol class="steps">
+      <li>Открой браузер на компьютере и введи адрес от учителя, например <code>http://192.168.8.163:8765/setup</code>. Учитель берёт его в панели: Setup. Скачается файл <code>classroom-setup.cmd</code>. Если браузер спросит, сохранять ли файл, выбери <strong>Сохранить</strong> (в Edge: <strong>…</strong> → <strong>Сохранить</strong>).</li>
+      <li>Дважды нажми на <code>classroom-setup.cmd</code>. Если Windows покажет «Windows защитила ваш компьютер», нажми <strong>Подробнее</strong> → <strong>Выполнить в любом случае</strong>.</li>
+      <li>На вопрос «Разрешить этому приложению вносить изменения?» ответь <strong>Да</strong>.</li>
+      <li>Введи номер этого компьютера, например <code>7</code>, и нажми <kbd>Enter</kbd>.</li>
+      <li>Жди и не закрывай окно. Установщик подключает компьютер к панели и удаляет из Windows игры, Xbox, рекламу и лишние программы. В конце появится зелёная строка <code>Done: this computer becomes pc-07.</code></li>
+      <li>Нажми любую клавишу: компьютер перезагрузится, сам войдёт под учеником, а через 1–2 минуты в панели учителя появится его парта.</li>
+    </ol>
+    <p class="note">Без файла: открой «Windows PowerShell (администратор)» через правую кнопку на <strong>Пуск</strong> и вставь команду из панели (Setup). В конце команды замени <code>01</code> на номер компьютера.</p>
+  </section>
+
+  <div class="warn" role="note">
+    <span class="mark">!</span>
+    <p><strong>Сначала подключи один компьютер</strong> и покажи учителю. Только когда он работает в панели (экран, сообщение, интернет), подключай остальные.</p>
+  </div>
+
+  <section>
+    <h2>Если что-то не так</h2>
+    <dl class="trouble">
+      <div><dt>Браузер пишет «The installer link is closed»</dt>
+        <dd>Ссылка работает 2 часа после того, как учитель открыл Setup в панели. Попроси учителя открыть Setup ещё раз.</dd></div>
+      <div><dt>Адрес не открывается в браузере, или красная надпись «Panel not reachable»</dt>
+        <dd>Компьютер не видит Mac. Проверь, что панель открыта на Mac и что компьютер подключён к тому же Wi-Fi. Если всё так, а связи нет, в роутере включена изоляция клиентов (AP isolation, «гостевая сеть»). Её должен выключить тот, кто настраивает роутер.</dd></div>
+      <div><dt>Ошибка при установке OpenSSH</dt>
+        <dd>Компьютеру нужен интернет, чтобы скачать OpenSSH. Проверь, что открываются сайты, и запусти команду ещё раз. Повторный запуск безопасен.</dd></div>
+      <div><dt>После перезагрузки компьютер не входит сам под учеником</dt>
+        <dd>Запусти установщик ещё раз с тем же номером и перезагрузи компьютер.</dd></div>
+      <div><dt>Компьютер пропал из панели после перезагрузки</dt>
+        <dd>Проверь, что Wi-Fi подключился сам. Если нет, подключись вручную и поставь галочку <strong>Подключаться автоматически</strong>.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Отметки по компьютерам</h2>
+    <p class="note" style="margin:0">Нажимай на номер, чтобы отметить ход работы. Отметки хранятся только в этом браузере.</p>
+    <div class="legend"><span>1 нажатие: Windows подготовлена</span><span>2 нажатия: подключён к панели</span><span>3 нажатия: сброс</span></div>
+    <div class="board" id="board"></div>
+    <button class="reset" id="resetBoard" type="button">Очистить все отметки</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  var KEY = 'win-connect-board';
+  var LABELS = ['не начат', 'подготовлен', 'подключён'];
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: marks last until reload */ } }
+  var board = document.getElementById('board');
+  function render() {
+    board.textContent = '';
+    for (var i = 1; i <= 20; i++) {
+      var n = (i < 10 ? '0' : '') + i;
+      var s = state[n] || 0;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pc'; b.id = 'pc-' + n;
+      b.setAttribute('data-state', s);
+      b.setAttribute('aria-label', 'Компьютер ' + n + ': ' + LABELS[s]);
+      var big = document.createElement('b'); big.textContent = n;
+      var small = document.createElement('small'); small.textContent = LABELS[s];
+      b.appendChild(big); b.appendChild(small);
+      b.addEventListener('click', (function (num) {
+        return function () { state[num] = ((state[num] || 0) + 1) % 3; save(); render(); document.getElementById('pc-' + num).focus(); };
+      })(n));
+      board.appendChild(b);
+    }
+  }
+  document.getElementById('resetBoard').addEventListener('click', function () { state = {}; save(); render(); });
+  render();
+})();
+</script>

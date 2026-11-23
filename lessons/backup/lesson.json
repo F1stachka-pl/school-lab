@@ -1,0 +1,28 @@
+{
+  "title": "Backups",
+  "subtitle": "Kopie zapasowe · protect.txt · schowaj kopię",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-razdat.ps1"
+    },
+    {
+      "label": "Send File…",
+      "type": "file"
+    },
+    {
+      "label": "Where Hidden",
+      "script": "2-proverit.ps1"
+    },
+    {
+      "label": "Disaster…",
+      "script": "3-avaria.ps1",
+      "destructive": true,
+      "confirm": "The computer \"dies\": all student programs close, the clipboard is cleared, and everything students created or changed since Prepare disappears from the PC, wherever they hid it. Only USB drives and the internet survive. Restore brings the files back."
+    },
+    {
+      "label": "Restore",
+      "script": "4-vernut.ps1"
+    }
+  ]
+}

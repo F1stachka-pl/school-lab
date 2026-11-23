@@ -1,0 +1,13 @@
+# Secrets and per-Mac state: SSH key for all PCs, panel token and password, host list.
+# Copy data/ to the other Mac by AirDrop or USB, never through the repository.
+data/
+
+# Program installers (large; LibreOffice alone is 373 MB) and files sent to students.
+files/apps/
+files/share/
+files/*.zip
+
+# Local logs and reports
+*.log
+lo-raport.txt
+.DS_Store
