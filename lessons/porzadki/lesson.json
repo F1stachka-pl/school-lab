@@ -1,0 +1,20 @@
+{
+  "title": "Files & Folders",
+  "subtitle": "Wielkie porządki · folder Bałagan · Kosz",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-rozdaj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Removes the Bałagan folder, the task file and the lesson files from the student desktop and Recycle Bin. Run Check first: the results are not kept anywhere else."
+    }
+  ]
+}
