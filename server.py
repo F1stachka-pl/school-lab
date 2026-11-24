@@ -868,10 +868,11 @@ def register(body):
         old = hosts.get(name, {})
         if body.get("fresh") or old.get("ip") != ip:
             subprocess.run(["ssh-keygen", "-R", ip, "-f", KNOWN], capture_output=True)
-        # Another PC used this IP before (DHCP): drop it.
+        # Another PC used this IP before (DHCP): forget only its address, as heartbeat() does.
+        # Dropping the whole PC lost it from the panel until it registered again (pc-02,
+        # 24.11: pc-06 got its old address at 07:15). Its heartbeat brings the new address.
         for other in [n for n, h in hosts.items() if h["ip"] == ip and n != name]:
-            hosts.pop(other)
-            status.pop(other, None)
+            hosts[other]["ip"] = ""
         hosts[name] = {"name": name, "ip": ip, "mac": mac, "added": old.get("added", time.time())}
         key = str(body.get("screen_key", ""))
         if re.match(r"^[A-Za-z0-9]{16,64}$", key):
