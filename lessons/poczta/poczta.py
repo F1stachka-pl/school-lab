@@ -177,8 +177,10 @@ def lesson_mails():
 # ------------------------------------------------------------------ HTTP
 
 class H(BaseHTTPRequestHandler):
-    def log_message(self, *a):
-        pass
+    def log_message(self, fmt, *a):
+        # Only logins, sends and errors, with the PC address: enough to find a stuck student.
+        if self.command == "POST" or (a and str(a[1]) not in ("200", "304")):
+            print("%s %s %s %s" % (time.strftime("%H:%M:%S"), self.client_address[0], self.command, self.path), flush=True)
 
     def send_body(self, body, ctype="text/html; charset=utf-8", code=200, headers=None):
         b = body.encode() if isinstance(body, str) else body
