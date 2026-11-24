@@ -42,7 +42,8 @@ $main = 'Tytuł', 'Słońce', 'Planety', 'Ziemia'
 $planets = 'Merkury', 'Wenus', 'Ziemia', 'Mars', 'Jowisz', 'Saturn', 'Uran', 'Neptun'
 function Transition($pg) {
   $t = Prop $pg 'smil' 'type'
-  if (-not $t) { $tf = $pg.SelectSingleNode('.//anim:transitionFilter', $ns); if ($tf) { $t = $tf.GetAttribute('type', $U.smil) + '/' + $tf.GetAttribute('subtype', $U.smil) } }
+  if (-not $t) { # Przejście slajdu nie ma smil:targetElement; z nim to efekt animacji obiektu (np. zanikanie tytułu).
+  $tf = $pg.SelectSingleNode('.//anim:transitionFilter[not(@smil:targetElement)]', $ns); if ($tf) { $t = $tf.GetAttribute('type', $U.smil) + '/' + $tf.GetAttribute('subtype', $U.smil) } }
   else { $t += '/' + (Prop $pg 'smil' 'subtype') }
   $t
 }
