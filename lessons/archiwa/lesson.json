@@ -1,0 +1,20 @@
+{
+  "title": "Archives",
+  "subtitle": "Archiwa i kompresja · ZIP · matrioszka z hasłem · formaty",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Removes the Archiwa folder and the task file from the student desktop, plus any ZIP archives and folders on the desktop that hold only lesson files. Run Check first: the scores are not kept anywhere else."
+    }
+  ]
+}

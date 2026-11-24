@@ -1,0 +1,20 @@
+{
+  "title": "Information Security",
+  "subtitle": "Audyt bezpieczeństwa · 6 napraw · zagrożenia i phishing",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Closes the fake warning and LibreOffice on the student PC (unsaved changes are lost), removes the lesson files from the desktop, Downloads, Documents and Recycle Bin, removes the fake startup entry and restores the File Explorer view settings. Run Check first: the scores are not kept anywhere else."
+    }
+  ]
+}
