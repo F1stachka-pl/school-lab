@@ -58,7 +58,12 @@ function Animated($pg) {
   }
 }
 $miss = @(); $ok = 0
-foreach ($pn in $main + 'Slajd do ukrycia') { if (-not $pages[$pn]) { $miss += "brak slajdu $pn" } }
+# Slajd do ukrycia szukamy po tekście: polski LibreOffice przy zapisie zmienia nazwę slajdu
+# zaczynającą się od „Slajd” na „page5” (uznaje ją za nazwę domyślną).
+$hideP = $null
+foreach ($pg in $xml.SelectNodes('//draw:page', $ns)) { if ($pg.InnerText -match 'do ukrycia') { $hideP = $pg; break } }
+foreach ($pn in $main) { if (-not $pages[$pn]) { $miss += "brak slajdu $pn" } }
+if (-not $hideP) { $miss += 'brak slajdu do ukrycia' }
 if ($miss.Count) { Write-Output ("$($f.Name) | " + ($miss -join ', ')); return }
 
 $tr = @($main | ForEach-Object { Transition $pages[$_] })
@@ -74,7 +79,7 @@ if (($seq -join ',') -eq ($planets -join ',')) { $ok++ }
 elseif ($seq.Count -lt 8) { $miss += "kolejność planet (animacji: $($seq.Count)/8)" }
 else { $miss += 'kolejność planet (zła kolejność)' }
 
-if ((Prop $pages['Slajd do ukrycia'] 'presentation' 'visibility') -eq 'hidden') { $ok++ } else { $miss += 'ukryty slajd' }
+if ((Prop $hideP 'presentation' 'visibility') -eq 'hidden') { $ok++ } else { $miss += 'ukryty slajd' }
 
 $auto = @($main | Where-Object {
   $d = Prop $pages[$_] 'presentation' 'duration'
