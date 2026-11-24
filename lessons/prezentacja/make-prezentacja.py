@@ -61,9 +61,8 @@ page('Ziemia', title('Ziemia') + body(['Ziemia to trzecia planeta od Słońca.',
      'To jedyna znana planeta, na której jest życie.',
      'Ziemia okrąża Słońce w 365 dni, a wokół własnej osi obraca się w 24 godziny.'], w=17)
      + ellipse('gZiemia', 23.0, 8.5, 6.0))
-page('Ciekawostka dla nauczyciela', title('Ciekawostka dla nauczyciela') + body([
-     'Ten slajd ma być ukryty: uczniowie nie powinni go widzieć w pokazie.',
-     'Odpowiedź do quizu: Jowisz.']))
+page('Slajd do ukrycia', title('Slajd do ukrycia') + body([
+     'Ten slajd ukryj: w pokazie nie może być widoczny.']))
 answers = [('Mars', 2.0), ('Jowisz', 8.5), ('Ziemia', 15.0), ('Neptun', 21.5)]
 page('Quiz', title('Quiz: która planeta jest największa?')
      + ''.join(rect('gBtn', x, 7.0, 4.8, 2.2, n, 'PQ', n) for n, x in answers))

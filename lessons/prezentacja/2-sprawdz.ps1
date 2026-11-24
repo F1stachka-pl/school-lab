@@ -2,8 +2,10 @@
 # Ctrl+S) i sprawdza 6 zadań i bonus (quiz). Niczego nie zmienia; działa też przy otwartym pliku.
 # Plik do wysłania: lessons/prezentacja/Układ Słoneczny.odp (tworzy go make-prezentacja.py).
 #HEAD
-$f = Get-ChildItem -LiteralPath $desk -Filter '*.odp' -File -ErrorAction SilentlyContinue |
-  Where-Object { $_.Name -notlike '.~lock*' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+# Najpierw plik ucznia (Układ Słoneczny*.odp), potem inny .odp; nigdy gotowy przykład z kroku 1.
+$all = @(Get-ChildItem -LiteralPath $desk -Filter '*.odp' -File -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -notlike '.~lock*' -and $_.Name -notlike 'PRZYK*' } | Sort-Object LastWriteTime -Descending)
+$f = @($all | Where-Object { $_.Name -like 'Układ Słoneczny*' }) + $all | Select-Object -First 1
 if (-not $f) { Write-Output 'brak pliku .odp na pulpicie'; return }
 Add-Type -AssemblyName System.IO.Compression
 $fs = [IO.File]::Open($f.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
@@ -56,7 +58,7 @@ function Animated($pg) {
   }
 }
 $miss = @(); $ok = 0
-foreach ($pn in $main + 'Ciekawostka dla nauczyciela') { if (-not $pages[$pn]) { $miss += "brak slajdu $pn" } }
+foreach ($pn in $main + 'Slajd do ukrycia') { if (-not $pages[$pn]) { $miss += "brak slajdu $pn" } }
 if ($miss.Count) { Write-Output ("$($f.Name) | " + ($miss -join ', ')); return }
 
 $tr = @($main | ForEach-Object { Transition $pages[$_] })
@@ -72,7 +74,7 @@ if (($seq -join ',') -eq ($planets -join ',')) { $ok++ }
 elseif ($seq.Count -lt 8) { $miss += "kolejność planet (animacji: $($seq.Count)/8)" }
 else { $miss += 'kolejność planet (zła kolejność)' }
 
-if ((Prop $pages['Ciekawostka dla nauczyciela'] 'presentation' 'visibility') -eq 'hidden') { $ok++ } else { $miss += 'ukryty slajd' }
+if ((Prop $pages['Slajd do ukrycia'] 'presentation' 'visibility') -eq 'hidden') { $ok++ } else { $miss += 'ukryty slajd' }
 
 $auto = @($main | Where-Object {
   $d = Prop $pages[$_] 'presentation' 'duration'
