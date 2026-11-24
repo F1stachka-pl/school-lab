@@ -52,11 +52,13 @@ page('Słońce', title('Słońce') + body(['Słońce to gwiazda w środku Układ
 order = ['Jowisz', 'Ziemia', 'Neptun', 'Merkury', 'Saturn', 'Wenus', 'Uran', 'Mars']   # shuffled on purpose
 by = {p[0]: p for p in planets}
 groups = ''
+labels = ''
 for n in order:
     _, c, d, x = by[n]
-    groups += (f'<draw:g draw:name="{n}">' + ellipse('g' + n, x, 8.3, d)
-               + frame(None, x - 1.6, 10.0, 3.2, 0.9, [n], 'PL') + '</draw:g>')
-page('Planety', title('Planety') + ellipse('gSun', -1.2, 8.3, 7.0) + groups)
+    # Each planet is one circle (no group): in a group LibreOffice animated only the label.
+    groups += ellipse('g' + n, x, 8.3, max(d, 0.8), name=n)
+    labels += frame(None, x - 1.6, 10.0, 3.2, 0.9, [n], 'PL', name='Podpis ' + n)
+page('Planety', title('Planety') + ellipse('gSun', -1.2, 8.3, 7.0) + groups + labels)
 page('Ziemia', title('Ziemia') + body(['Ziemia to trzecia planeta od Słońca.',
      'To jedyna znana planeta, na której jest życie.',
      'Ziemia okrąża Słońce w 365 dni, a wokół własnej osi obraca się w 24 godziny.'], w=17)

@@ -1,0 +1,16 @@
+{
+  "title": "E-mail",
+  "subtitle": "Poczta Gmail · wylogowanie po lekcji",
+  "steps": [
+    {
+      "label": "Open Gmail",
+      "script": "1-otworz.ps1"
+    },
+    {
+      "label": "Sign Out All…",
+      "script": "2-wyloguj.ps1",
+      "destructive": true,
+      "confirm": "Closes Microsoft Edge on the student PC and deletes its cookies, open tabs and saved passwords, so nobody stays signed in to Gmail or any other site. Turn the internet on separately (Internet button)."
+    }
+  ]
+}
