@@ -1,7 +1,11 @@
 {
   "title": "E-mail",
-  "subtitle": "Poczta Gmail · wylogowanie po lekcji",
+  "subtitle": "Poczta klasowa (bez internetu) · Gmail · wylogowanie",
   "steps": [
+    {
+      "label": "Open Class Mail",
+      "script": "otworz-poczte.ps1"
+    },
     {
       "label": "Open Gmail",
       "script": "1-otworz.ps1"
