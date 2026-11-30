@@ -1194,6 +1194,12 @@ async function loadLessons() {
     const head = h('div', 'lesson-head');
     head.append(h('h2', '', l.title));
     if (l.subtitle) head.append(h('span', 'secondary', l.subtitle));
+    if (l.guide) {
+      const g = h('button', 'btn step guide', 'Guide');
+      pressable(g, 0.97);
+      g.addEventListener('click', () => window.open(`/guide/${encodeURIComponent(l.id)}`, '_blank'));
+      head.append(g);
+    }
     const steps = h('div', 'steps');
     l.steps.forEach((st, i) => {
       const b = h('button', `btn step${st.destructive ? ' destructive' : ''}`);
@@ -1209,6 +1215,7 @@ async function loadLessons() {
 }
 async function runLessonStep(l, i) {
   const st = l.steps[i];
+  if (st.type === 'teacher') return openTeacherPage(l);
   const names = onlineIn(scopeNames());
   if (!names.length) { toast('None of these computers are online.', 'err'); return; }
   if (st.type === 'file') { lessonFileFor = l; $('#lessonFile').click(); return; }
@@ -1219,6 +1226,15 @@ async function runLessonStep(l, i) {
   }
   const id = await doAction('lesson', names, { lesson: l.id, step: i, title: l.title, label: st.label });
   if (id) { openJobs.add(id); refreshJobs(); }
+}
+// Teacher page of a lesson helper on the Mac (class mail): the panel starts the helper if needed.
+// The tab opens before the request, so Safari does not block it as a pop-up.
+async function openTeacherPage(l) {
+  const w = window.open('about:blank', '_blank');
+  let r;
+  try { r = await api(`/api/service?lesson=${encodeURIComponent(l.id)}`); } catch (e) { r = { error: 'The panel did not answer.' }; }
+  if (r.error || !r.url) { if (w) w.close(); toast(r.error || 'No teacher page.', 'err'); return; }
+  if (w) w.location = r.url; else window.open(r.url, '_blank');
 }
 $('#lessonFile').addEventListener('change', e => {
   const file = e.target.files[0];

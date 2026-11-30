@@ -5,6 +5,7 @@ Runs on the teacher's Mac (Python 3.9+, standard library only).
 Talks to every Windows 10 PC over SSH (user `labadmin`, key in data/id_ed25519)
 and runs `labctl` there (C:/ProgramData/labctl). Open http://localhost:8765 in a browser.
 """
+import atexit
 import base64
 import getpass
 import gzip
@@ -17,6 +18,7 @@ import platform
 import re
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -463,7 +465,7 @@ def load_lessons():
     out = []
     for lid in sorted(os.listdir(LESSONS)) if os.path.isdir(LESSONS) else []:
         meta = load_json(os.path.join(LESSONS, lid, "lesson.json"), None)
-        if re.match(r"^[a-z0-9-]+$", lid) and isinstance(meta, dict):
+        if re.match(r"^[a-z0-9-]+$", lid) and isinstance(meta, dict) and not meta.get("hidden"):
             meta["id"] = lid
             out.append(meta)
     return out
@@ -489,6 +491,130 @@ def lesson_script(lid, step):
         if tag in text:
             text = text.replace(tag, read(part))
     return text.strip()
+
+
+# Lesson helpers that run on the Mac, such as the class mail: lesson.json "service" is
+# {"script": "poczta.py", "port": 8770, "teacher": "/nauczyciel?k={key}", "data": "poczta.json"}.
+# The panel starts the helper when a step of that lesson or its teacher page needs it,
+# and stops it when the panel quits. A helper already started by hand is used as it is.
+services = {}
+service_lock = threading.Lock()
+
+
+def port_open(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def ensure_service(lesson):
+    svc = lesson.get("service")
+    if not isinstance(svc, dict):
+        return None
+    port, script = int(svc.get("port", 0)), str(svc.get("script", ""))
+    if not (1024 < port < 65536 and re.match(r"^[A-Za-z0-9_.-]+\.py$", script)):
+        raise ValueError("Bad service in lesson %s" % lesson["id"])
+    with service_lock:
+        if port_open(port):
+            return svc
+        log = open(os.path.join(DATA, "service-%s.log" % lesson["id"]), "a")
+        proc = subprocess.Popen([sys.executable, os.path.join(LESSONS, lesson["id"], script)], cwd=ROOT,
+                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        log.close()
+        services[lesson["id"]] = proc
+        for _ in range(60):
+            if port_open(port):
+                return svc
+            if proc.poll() is not None:
+                break
+            time.sleep(0.1)
+    raise ValueError("%s did not start: see data/service-%s.log" % (script, lesson["id"]))
+
+
+def stop_services():
+    for proc in services.values():
+        if proc.poll() is None:
+            proc.terminate()
+
+
+def service_url(lesson, host_header):
+    """Teacher page of the lesson helper, on the address the teacher used to open the panel."""
+    svc = ensure_service(lesson)
+    if not svc:
+        raise ValueError("This lesson has no teacher page")
+    path = str(svc.get("teacher", "/"))
+    if "{key}" in path:
+        key = load_json(os.path.join(DATA, str(svc.get("data", ""))), {}).get("key", "")
+        path = path.replace("{key}", urllib.parse.quote(str(key)))
+    host = re.sub(r":\d+$", "", host_header or "") or "localhost"
+    if not re.match(r"^[A-Za-z0-9.\-\[\]:]+$", host):
+        host = "localhost"
+    return "http://%s:%d%s" % (host, int(svc["port"]), path)
+
+
+def guide_html(lesson):
+    """lessons/<id>/guide.md as a page. A ```board block is the text for the board or projector."""
+    try:
+        with open(os.path.join(LESSONS, lesson["id"], "guide.md"), encoding="utf-8") as f:
+            md = f.read()
+    except OSError:
+        raise ValueError("This lesson has no guide")
+    import html as _h
+
+    def inline(t):
+        t = _h.escape(t)
+        t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    out, lst, code = [], None, None
+    for line in md.splitlines():
+        if code is not None:
+            if line.startswith("```"):
+                out.append('<pre class="%s">%s</pre>' % (code[0], _h.escape("\n".join(code[1]))))
+                code = None
+            else:
+                code[1].append(line)
+            continue
+        m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)", line)
+        if lst and not m:
+            out.append("</%s>" % lst)
+            lst = None
+        if line.startswith("```"):
+            code = ("board" if "board" in line else "code", [])
+        elif re.match(r"^#{1,3} ", line):
+            n = len(line.split(" ")[0])
+            out.append("<h%d>%s</h%d>" % (n, inline(line[n + 1:]), n))
+        elif m:
+            kind = "ol" if m.group(2)[0].isdigit() else "ul"
+            if lst != kind:
+                if lst:
+                    out.append("</%s>" % lst)
+                out.append("<%s>" % kind)
+                lst = kind
+            out.append("<li>%s</li>" % inline(m.group(3)))
+        elif line.strip() == "---":
+            out.append("<hr>")
+        elif line.strip():
+            out.append("<p>%s</p>" % inline(line))
+    if lst:
+        out.append("</%s>" % lst)
+    return GUIDE_PAGE % {"title": _h.escape(lesson.get("title", lesson["id"])), "body": "\n".join(out)}
+
+
+GUIDE_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>%(title)s: guide</title><style>
+body{font:17px -apple-system,Helvetica,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 20px;color:#1d1d1f;line-height:1.5}
+@media (prefers-color-scheme:dark){body{background:#1c1c1e;color:#f2f2f7}pre{background:#2c2c2e!important}}
+h1{font-size:28px}h2{font-size:22px;margin-top:28px}code{background:#8882;padding:1px 5px;border-radius:4px}
+pre{background:#f2f2f7;padding:14px 16px;border-radius:10px;overflow:auto;font:15px Menlo,monospace}
+pre.board{font-size:19px;border-left:5px solid #0a84ff}
+.bar{position:sticky;top:0;padding:8px 0;background:inherit}button{font:inherit;padding:7px 16px;border-radius:18px;border:1px solid #0a84ff;background:#0a84ff;color:#fff;cursor:pointer}
+body.proj{max-width:none;margin:0;background:#fff;color:#000}body.proj>*:not(pre.board):not(.bar){display:none}
+body.proj pre.board{font-size:min(3.3vw,46px);background:#fff!important;color:#000;border:0;line-height:1.45;margin:2vh 3vw}
+</style></head><body><div class="bar"><button onclick="document.body.classList.toggle('proj')">Board on projector / back</button></div>
+<h1>%(title)s</h1>
+%(body)s
+</body></html>"""
 
 
 def b64(text):
@@ -543,6 +669,9 @@ def build_remote(action, args):
             return "chcp 65001 >nul & " + line
         return ps_command(PS_WRAP % script)
     if action == "lesson":
+        lesson = next((l for l in load_lessons() if l["id"] == str(args.get("lesson", ""))), None)
+        if lesson:
+            ensure_service(lesson)   # e.g. the class mail must run before the PCs open it
         return ps_command(PS_WRAP % lesson_script(str(args.get("lesson", "")), args.get("step")))
     if action == "send_file":
         name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", str(args.get("name", "")))[:120].strip(". ")
@@ -1142,6 +1271,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(404)
             return self.send_file(app_path(app), "application/octet-stream")
 
+        if path.startswith("/guide/"):
+            if not self.authed():
+                return self.send_error(403)
+            lesson = next((l for l in load_lessons() if l["id"] == path[len("/guide/"):]), None)
+            try:
+                if not lesson:
+                    raise ValueError("No such lesson")
+                return self.send_bytes(guide_html(lesson).encode(), "text/html; charset=utf-8")
+            except ValueError as e:
+                return self.send_bytes(str(e).encode(), "text/plain; charset=utf-8", 404)
+
         # Teacher-facing API
         if not path.startswith("/api/"):
             return self.send_error(404)
@@ -1168,8 +1308,17 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/lessons":
             return self.send_json({"lessons": [
                 {"id": l["id"], "title": l.get("title", l["id"]), "subtitle": l.get("subtitle", ""),
+                 "guide": os.path.isfile(os.path.join(LESSONS, l["id"], "guide.md")),
                  "steps": [{k: st.get(k) for k in ("label", "type", "confirm", "destructive")}
                            for st in l.get("steps", [])]} for l in load_lessons()]})
+        if path == "/api/service":
+            lesson = next((l for l in load_lessons() if l["id"] == self.query().get("lesson", [""])[0]), None)
+            try:
+                if not lesson:
+                    raise ValueError("No such lesson")
+                return self.send_json({"url": service_url(lesson, self.headers.get("Host", ""))})
+            except (ValueError, OSError) as e:
+                return self.send_json({"error": str(e)})
         if path == "/api/jobs":
             with state_lock:
                 out = [{"id": j["id"], "action": j["action"], "args": j["args"], "started": j["started"],
@@ -1443,6 +1592,9 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     setup()
+    atexit.register(stop_services)
+    # Quitting the Mac app sends SIGTERM: exit normally so the lesson helpers stop too.
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
     threading.Thread(target=poller, daemon=True).start()
     # The default queue holds only 5 waiting connections. 20 PCs send heartbeats and screen
     # pictures all the time: the queue overflowed and downloads failed with "Unable to
