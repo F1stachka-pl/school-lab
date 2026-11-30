@@ -31,8 +31,11 @@ if (Test-Path -LiteralPath $task) {
     }
   }
 }
+# Pytania 4-8: uczniowie często wpisują nazwę formatu zamiast litery („zip”, „7z”, „.rar”).
+$Fmt = @{ 'zip' = 'a'; 'rar' = 'b'; 'z' = 'c'; 'targz' = 'd'; 'tar' = 'd'; 'gz' = 'd'; 'iso' = 'e' }
 $bad = @(foreach ($k in 1..12) {
   $a = [string]$ans[$k]
+  if ($k -ge 4 -and $k -le 8 -and $Fmt.ContainsKey($a)) { $a = $Fmt[$a] }
   if ($k -eq 1) { if ($a -ne $Key[1]) { $k } } elseif (-not $a -or $a[0] -ne $Key[$k]) { $k }
 })
 $line = "wynik: $(15 - $fix.Count - $bad.Count)/15 | zadania $(3 - $fix.Count)/3, odpowiedzi $(12 - $bad.Count)/12"
