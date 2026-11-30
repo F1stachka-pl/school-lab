@@ -1,7 +1,11 @@
 {
   "title": "E-mail",
-  "subtitle": "Poczta klasowa (bez internetu) · Gmail · wylogowanie",
+  "subtitle": "Poczta klasowa · lekcja 2: misja detektywa, netykieta, łańcuszek · Gmail",
   "steps": [
+    {
+      "label": "Teacher Page",
+      "type": "teacher"
+    },
     {
       "label": "Open Class Mail",
       "script": "otworz-poczte.ps1"
@@ -16,5 +20,11 @@
       "destructive": true,
       "confirm": "Closes Microsoft Edge on the student PC and deletes its cookies, open tabs and saved passwords, so nobody stays signed in to Gmail or any other site. Turn the internet on separately (Internet button)."
     }
-  ]
+  ],
+  "service": {
+    "script": "poczta.py",
+    "port": 8770,
+    "teacher": "/nauczyciel?k={key}",
+    "data": "poczta.json"
+  }
 }
