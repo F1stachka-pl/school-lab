@@ -1,0 +1,20 @@
+{
+  "title": "My Slide Show",
+  "subtitle": "Podsumowanie: prezentacja od zera · animacje, przejścia, pokaz · Moja prezentacja.odp",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Closes LibreOffice on the student PC (unsaved changes are lost) and removes the Materiały - zwierzęta folder, the task file and Moja prezentacja*.odp from the student desktop. Run Check first: the students' work is not kept anywhere else."
+    }
+  ]
+}
