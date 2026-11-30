@@ -1,0 +1,21 @@
+{
+  "title": "Voice Typing",
+  "subtitle": "Głos zamiast klawiatury · dyktowanie na telefonie · wyścig z klawiaturą",
+  "steps": [
+    {
+      "label": "Teacher Page",
+      "type": "teacher"
+    },
+    {
+      "label": "Open Voice Page",
+      "script": "1-otworz.ps1"
+    }
+  ],
+  "hidden": true,
+  "service": {
+    "script": "glos.py",
+    "port": 8771,
+    "teacher": "/nauczyciel?k={key}",
+    "data": "glos.json"
+  }
+}
