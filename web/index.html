@@ -48,6 +48,7 @@
       <button data-view="room" aria-label="Room" aria-current="page"><svg class="i"><use href="#i-room"/></svg><span>Room</span></button>
       <button data-view="screens" aria-label="Screens"><svg class="i"><use href="#i-screens"/></svg><span>Screens</span></button>
       <button data-view="lessons" aria-label="Lessons"><svg class="i"><use href="#i-book"/></svg><span>Lessons</span></button>
+      <button data-view="journal" aria-label="Journal"><svg class="i"><use href="#i-person"/></svg><span>Journal</span><span class="badge-count" id="journalBadge" hidden></span></button>
       <button data-view="terminal" aria-label="Terminal"><svg class="i"><use href="#i-terminal"/></svg><span>Terminal</span></button>
       <button data-view="activity" aria-label="Activity"><svg class="i"><use href="#i-activity"/></svg><span>Activity</span><span class="badge-count" id="runCount" hidden></span></button>
       <button data-view="setup" aria-label="Setup"><svg class="i"><use href="#i-setup"/></svg><span>Setup</span></button>
@@ -87,6 +88,47 @@
       <div id="lessonList" class="lesson-list"></div>
       <input type="file" id="lessonFile" hidden>
       <div class="jobs" id="lessonOut"></div>
+    </section>
+
+    <section class="view journal" data-view="journal" hidden>
+      <div class="group-box" id="jStart">
+        <h2>Start a Lesson</h2>
+        <div class="j-bar">
+          <label>Class <select id="jClass"></select></label>
+          <label class="grow">Lesson <select id="jLesson"></select></label>
+          <button class="btn prominent" id="jStartBtn">Start Lesson</button>
+        </div>
+        <p class="secondary small">Every computer in use shows a sign-in window. Students type their first and last name; two students at one computer type both names with a comma.</p>
+      </div>
+      <div class="group-box" id="jSession" hidden>
+        <div class="j-bar">
+          <div class="grow"><h2 id="jTitle"></h2><div class="secondary" id="jSub"></div></div>
+          <button class="btn" id="jCheck">Check Now</button>
+          <a class="btn" id="jCsv" href="#">Export CSV</a>
+          <button class="btn destructive-fill" id="jEnd">End Lesson…</button>
+          <button class="btn plain" id="jBack" hidden>Close</button>
+        </div>
+        <table class="hosts jtable"><thead><tr><th>#</th><th>Student</th><th>PC</th><th>Signed In</th><th>Result</th><th>1–6</th><th>1–12</th><th>Notes</th><th><span class="vh">Actions</span></th></tr></thead><tbody id="jRows"></tbody></table>
+      </div>
+      <div class="group-box">
+        <h2>Past Lessons</h2>
+        <table class="hosts jtable"><thead><tr><th>Date</th><th>Class</th><th>Lesson</th><th>Present</th><th><span class="vh">Actions</span></th></tr></thead><tbody id="jHist"></tbody></table>
+      </div>
+      <div class="group-box">
+        <h2>Classes</h2>
+        <div class="j-classes" id="jClasses"></div>
+        <div class="btn-row"><button class="btn" id="jAddClass">Add Class…</button></div>
+        <div class="j-edit" id="jEdit" hidden>
+          <label>Class <input type="text" id="jEditName" placeholder="5.1"></label>
+          <label>Students, one per line <textarea id="jEditText" rows="12"></textarea></label>
+          <div class="btn-row end"><button class="btn plain" id="jEditCancel">Cancel</button><button class="btn prominent" id="jEditSave">Save</button></div>
+        </div>
+      </div>
+      <div class="group-box">
+        <h2>Grading</h2>
+        <div id="jProfiles" class="j-profiles"></div>
+        <div class="btn-row end"><button class="btn prominent" id="jCfgSave">Save Grading</button></div>
+      </div>
     </section>
 
     <section class="view term" data-view="terminal" hidden>
@@ -267,5 +309,6 @@
 </div>
 
 <script src="/web/app.js"></script>
+<script src="/web/journal.js"></script>
 </body>
 </html>

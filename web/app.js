@@ -257,7 +257,7 @@ $('#loginForm').addEventListener('submit', async e => {
 
 // ------------------------------------------------------------------ navigation
 
-const TITLES = { room: 'Room', screens: 'Screens', lessons: 'Lessons', terminal: 'Terminal', activity: 'Activity', setup: 'Setup' };
+const TITLES = { room: 'Room', screens: 'Screens', lessons: 'Lessons', journal: 'Journal', terminal: 'Terminal', activity: 'Activity', setup: 'Setup' };
 function showView(name) {
   if (name === currentView) return;
   currentView = name;
@@ -285,6 +285,7 @@ function showView(name) {
   if (name === 'lessons') { renderLessonPick(); loadLessons(); refreshJobs(); watchJobs(); }
   if (name === 'terminal') { renderTerm(); loadSnippets(); refreshJobs(); watchJobs(); setTimeout(() => $('#termText').focus(), 30); }
   if (name === 'setup') refreshSetup();
+  if (name === 'journal') journalOpen();
 }
 $$('#nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
 $$('[data-goto]').forEach(b => b.addEventListener('click', () => showView(b.dataset.goto)));
@@ -1302,6 +1303,7 @@ function start() {
   $('#app').hidden = false;
   poll().then(() => { const v = location.hash.slice(1); if (TITLES[v]) showView(v); });
   refreshJobs();
+  journalBoot();
 }
 
 api('/api/state').then(() => start()).catch(() => {});

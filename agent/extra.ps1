@@ -10,6 +10,8 @@
 #   open-url BASE64       opens a web page in the student's session
 #   blank on BASE64|off   black full screen with a message on the student's screen
 #   close-apps            closes every program the student has open
+#   signin                full-screen sign-in window for the class journal in the student's
+#                         session; it closes when the panel has the student's name
 # ASCII only: Windows PowerShell 5.1 reads files without a BOM in the legacy code page.
 param(
   [Parameter(Position = 0)][string]$Command = '',
@@ -148,7 +150,8 @@ function Write-Launchers([bool]$blocked) {
   $list = @(
     @('shot.vbs', 'user-task.ps1', '', 'True'),
     @('stream.vbs', 'user-task.ps1', ' stream', 'True'),
-    @('blank.vbs', 'blank.ps1', '', 'False'))
+    @('blank.vbs', 'blank.ps1', '', 'False'),
+    @('signin.vbs', 'signin.ps1', '', 'False'))
   foreach ($x in $list) {
     $cmd = 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File ""' + "$UserDir\$($x[1])" + '""' + $x[2]
     if ($blocked) { $vbs = 'CreateObject("WScript.Shell").Exec "' + $cmd + '"' }
@@ -291,6 +294,7 @@ function Cmd-Heartbeat {
       $resp = Invoke-RestMethod -UseBasicParsing -Method Post -Uri $url -Body $body -ContentType 'application/json' -TimeoutSec 8
       $fails = 0
       if ($resp.run -eq 'self-update') { Start-SelfUpdate }
+      elseif ($resp.run -eq 'signin') { try { Cmd-Signin } catch { } }
     } catch {
       # Only "nobody answers" counts. An HTTP error (403: this panel has no screen key
       # for us yet) means the panel is there: registering again fixes it.
@@ -403,6 +407,116 @@ function Cmd-Blank {
   Write-Host 'screen blanked'
 }
 
+# Runs in the student's session. The texts come from the panel (this file stays ASCII).
+# Asks the panel every 3 s whether it still needs a name: closes when the student signed in,
+# when the teacher marked the PC or ended the lesson, and after 2 minutes without the panel.
+$SigninScript = @'
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$created = $false
+$mutex = New-Object Threading.Mutex($true, 'Local\labctl-signin', [ref]$created)
+if (-not $created) { exit 0 }
+$cfg = Get-Content 'C:\ProgramData\labctl-user\screen.json' -Raw | ConvertFrom-Json
+$q = "name=$($cfg.name)&k=$($cfg.key)"
+$web = New-Object System.Net.WebClient
+$web.Encoding = [Text.Encoding]::UTF8
+function Get-State { $web.DownloadString("$($cfg.server)/signin?$q") | ConvertFrom-Json }
+try { $st = Get-State } catch { exit 0 }
+if (-not $st.need) { exit 0 }
+$done = $false
+$fails = 0
+$f = New-Object System.Windows.Forms.Form
+$f.FormBorderStyle = 'None'
+$f.StartPosition = 'Manual'
+$f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$f.TopMost = $true
+$f.ShowInTaskbar = $false
+$f.BackColor = [System.Drawing.Color]::FromArgb(28, 28, 30)
+$f.KeyPreview = $true
+$w = 720
+$x = [int](($f.Width - $w) / 2)
+$y = [int]($f.Height / 2) - 190
+function Add-Label([string]$text, [int]$top, [float]$size, $color) {
+  $l = New-Object System.Windows.Forms.Label
+  $l.Text = $text
+  $l.ForeColor = $color
+  $l.Font = New-Object System.Drawing.Font('Segoe UI', $size)
+  $l.SetBounds($x, $top, $w, [int]($size * 2.4))
+  $l.TextAlign = 'MiddleCenter'
+  $f.Controls.Add($l)
+  return $l
+}
+$white = [System.Drawing.Color]::White
+$grey = [System.Drawing.Color]::FromArgb(170, 170, 176)
+[void](Add-Label $st.title $y 30 $white)
+[void](Add-Label ($st.klasa + $(if ($st.lesson) { '  -  ' + $st.lesson } else { '' })) ($y + 80) 16 $grey)
+[void](Add-Label $st.label ($y + 140) 14 $white)
+$box = New-Object System.Windows.Forms.TextBox
+$box.Font = New-Object System.Drawing.Font('Segoe UI', 22)
+$box.SetBounds($x, $y + 180, $w, 50)
+$box.AutoCompleteMode = 'Suggest'
+$box.AutoCompleteSource = 'CustomSource'
+$src = New-Object System.Windows.Forms.AutoCompleteStringCollection
+foreach ($n in @($st.names)) { [void]$src.Add([string]$n) }
+$box.AutoCompleteCustomSource = $src
+$f.Controls.Add($box)
+[void](Add-Label $st.hint ($y + 240) 12 $grey)
+$err = Add-Label '' ($y + 280) 14 ([System.Drawing.Color]::FromArgb(255, 105, 97))
+$btn = New-Object System.Windows.Forms.Button
+$btn.Text = $st.button
+$btn.Font = New-Object System.Drawing.Font('Segoe UI', 16)
+$btn.SetBounds([int]($x + ($w - 240) / 2), $y + 340, 240, 56)
+$btn.BackColor = [System.Drawing.Color]::FromArgb(31, 111, 214)
+$btn.ForeColor = $white
+$btn.FlatStyle = 'Flat'
+$f.Controls.Add($btn)
+$f.AcceptButton = $btn
+$send = {
+  $t = $box.Text.Trim()
+  if (-not $t) { $box.Focus(); return }
+  $btn.Enabled = $false
+  try {
+    $web.Headers['Content-Type'] = 'application/json; charset=utf-8'
+    $r = $web.UploadString("$($cfg.server)/signin?$q", 'POST', (@{ text = $t } | ConvertTo-Json -Compress)) | ConvertFrom-Json
+    if ($r.ok) {
+      $err.ForeColor = [System.Drawing.Color]::FromArgb(48, 209, 88)
+      $err.Text = [string]$r.msg
+      $f.Refresh()
+      Start-Sleep -Milliseconds 1500
+      $script:done = $true
+      $f.Close()
+      return
+    }
+    $err.Text = [string]$r.error
+  } catch { $err.Text = $_.Exception.Message }
+  $btn.Enabled = $true
+  $box.Focus()
+}
+$btn.add_Click($send)
+# Alt+F4 does nothing; sign-out, restart and shutdown still close it.
+$f.add_FormClosing({ param($s, $e) if ($e.CloseReason -eq 'UserClosing' -and -not $script:done) { $e.Cancel = $true } })
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 3000
+$timer.add_Tick({
+  try { $s2 = Get-State; $script:fails = 0; if (-not $s2.need) { $script:done = $true; $f.Close(); return } }
+  catch { $script:fails++; if ($script:fails -ge 40) { $script:done = $true; $f.Close(); return } }
+  $f.TopMost = $true
+  if (-not $f.ContainsFocus) { $f.Activate(); $box.Focus() }
+})
+$f.add_Shown({ $f.Activate(); $box.Focus() })
+$timer.Start()
+[System.Windows.Forms.Application]::Run($f)
+'@
+
+function Cmd-Signin {
+  [IO.File]::WriteAllText("$UserDir\signin.ps1", $SigninScript, [Text.Encoding]::ASCII)
+  $r = Get-Restrict
+  Write-Launchers ([bool]$r['terminal'])
+  if (-not (Get-ConsoleUser)) { Write-Host 'no one is signed in'; return }
+  Invoke-InSession 'labctl-user-signin' 'wscript.exe' "//B //Nologo `"$UserDir\signin.vbs`""
+  Write-Host 'sign-in window shown'
+}
+
 function Cmd-CloseApps {
   # Windows' own processes in the student's session stay, so the desktop keeps working.
   $keep = @('explorer', 'sihost', 'ctfmon', 'ShellExperienceHost', 'StartMenuExperienceHost', 'SearchUI', 'SearchApp',
@@ -430,6 +544,7 @@ switch ($Command) {
   'open-url' { Cmd-OpenUrl }
   'blank' { Cmd-Blank }
   'close-apps' { Cmd-CloseApps }
+  'signin' { Cmd-Signin }
   default { throw "unknown command: $Command" }
 }
 exit 0

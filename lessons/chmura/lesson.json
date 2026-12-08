@@ -1,0 +1,34 @@
+{
+  "title": "Class Cloud",
+  "subtitle": "Usługi w chmurze i tłumacze online · lekcja podsumowująca · Chmura klasy · Google Tłumacz · quiz",
+  "steps": [
+    {
+      "label": "Teacher Page",
+      "type": "teacher"
+    },
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Task Page",
+      "script": "4-sciaga.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Signs the student PC out of the Class Cloud, closes Microsoft Edge there and removes the Materiały - chmura folder, the task files and the downloaded poster. Run Check first. The students' cloud files stay on the Mac until Clear Cloud on the teacher page."
+    }
+  ],
+  "service": {
+    "script": "chmura.py",
+    "port": 8771,
+    "teacher": "/nauczyciel?k={key}",
+    "data": "chmura.json"
+  }
+}

@@ -183,6 +183,8 @@ function Use-StateMutex([scriptblock]$Body) {
 # LNK is left out of the file types, otherwise desktop shortcuts stop working.
 
 $LockRuleGuid = '{6f1d2a3b-0c4e-4b5a-9d7e-1a2b3c4d5e01}'
+$RobloxRuleGuid = '{6f1d2a3b-0c4e-4b5a-9d7e-1a2b3c4d5e02}'
+$RobloxTempRuleGuid = '{6f1d2a3b-0c4e-4b5a-9d7e-1a2b3c4d5e03}'
 # Windows' default list of executable file types, without LNK.
 $ExecTypes = @('ADE', 'ADP', 'BAS', 'BAT', 'CHM', 'CMD', 'COM', 'CPL', 'CRT', 'EXE', 'HLP', 'HTA', 'INF', 'INS', 'ISP',
   'MDB', 'MDE', 'MSC', 'MSI', 'MSP', 'MST', 'OCX', 'PCD', 'PIF', 'REG', 'SCR', 'SHS', 'URL', 'VB', 'WSC')
@@ -212,6 +214,21 @@ function Apply-Lock([switch]$Notify) {
     Set-ItemProperty $k -Name SaferFlags -Value 0 -Type DWord
     Set-ItemProperty $k -Name Description -Value 'labctl install lock' -Type String
     Set-ItemProperty $k -Name ItemData -Value $home_ -Type ExpandString   # last: the rule is complete only now
+    # Exception: Roblox Studio installs only per user, into AppData\Local\Roblox. A more specific
+    # path rule wins, so this Unrestricted rule lets it run while the rest of the profile stays
+    # blocked. Downside (accepted by the teacher, 25.11.2026): a program copied into this folder runs too.
+    $kr = "$Safer\262144\Paths\$RobloxRuleGuid"
+    New-RegKey $kr
+    Set-ItemProperty $kr -Name SaferFlags -Value 0 -Type DWord
+    Set-ItemProperty $kr -Name Description -Value 'labctl: Roblox Studio' -Type String
+    Set-ItemProperty $kr -Name ItemData -Value "$home_\AppData\Local\Roblox" -Type ExpandString
+    # Studio updates itself with RobloxStudioInstaller.exe from AppData\Local\Temp\Roblox
+    # (blocked on pc-06, 2.12.2026). Same rule and the same accepted downside (2.12.2026).
+    $kt = "$Safer\262144\Paths\$RobloxTempRuleGuid"
+    New-RegKey $kt
+    Set-ItemProperty $kt -Name SaferFlags -Value 0 -Type DWord
+    Set-ItemProperty $kt -Name Description -Value 'labctl: Roblox Studio updates' -Type String
+    Set-ItemProperty $kt -Name ItemData -Value "$home_\AppData\Local\Temp\Roblox" -Type ExpandString
     New-RegKey $AppxPolicy
     Set-ItemProperty $AppxPolicy -Name BlockNonAdminUserInstall -Value 1 -Type DWord
   } else {
@@ -685,13 +702,16 @@ function Get-ItchUrl([string]$page, [string]$upload) {
 
 # -Retry: also retry entries that failed 3 times. -Only: install just this catalog id.
 # -RemovalsOnly: uninstall removed programs, install nothing.
-function Cmd-SyncApps([switch]$Retry, [string]$Only = '', [switch]$RemovalsOnly) {
-  if (-not $Conf.server) { return }
+# -Source: take the list and the files from another server with the panel's /apps.json and
+# /apps/<id> (tools/rollout/seed.ps1 on a classroom PC while the Mac is away).
+function Cmd-SyncApps([switch]$Retry, [string]$Only = '', [switch]$RemovalsOnly, [string]$Source = '') {
+  $server = if ($Source) { $Source } else { $Conf.server }
+  if (-not $server) { return }
   $mutex = New-Object Threading.Mutex($false, 'Global\labctl-apps')
   try { [void]$mutex.WaitOne(1800000) } catch [Threading.AbandonedMutexException] { }
   try {
     # ForEach-Object unrolls the list: Windows PowerShell 5.1 returns a JSON array as one object.
-    $catalog = @(Invoke-RestMethod -UseBasicParsing -Uri ($Conf.server + '/apps.json?t=' + $Conf.token) -TimeoutSec 20 | ForEach-Object { $_ })
+    $catalog = @(Invoke-RestMethod -UseBasicParsing -Uri ($server + '/apps.json?t=' + $Conf.token) -TimeoutSec 20 | ForEach-Object { $_ })
     $state = @{}
     $saved = Read-Json $AppsState
     if ($saved) { foreach ($p in $saved.PSObject.Properties) { $state[$p.Name] = $p.Value } }
@@ -743,7 +763,7 @@ function Cmd-SyncApps([switch]$Retry, [string]$Only = '', [switch]$RemovalsOnly)
             if ($got -and (Get-FileHash $file -Algorithm SHA256).Hash -ne $app.sha256.ToUpper()) {
               Write-Host '    the internet file differs from the panel copy, using the panel'; $got = $false
             }
-            if (-not $got) { Invoke-WebRequest -UseBasicParsing -Uri ($Conf.server + $app.url + '?t=' + $Conf.token) -OutFile $file -TimeoutSec 7200 }
+            if (-not $got) { Invoke-WebRequest -UseBasicParsing -Uri ($server + $app.url + '?t=' + $Conf.token) -OutFile $file -TimeoutSec 7200 }
             if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $app.sha256.ToUpper()) { throw 'download damaged (checksum)' }
             $rec = Install-CatalogApp $app $file
             $rec.sha256 = $app.sha256; $rec.ok = $true; $rec.tries = $tries + 1
@@ -831,7 +851,8 @@ switch ($Command) {
   'sync-apps' { Invoke-AsSystem 'sync-apps-run' 120 ($Rest -join ' ') }
   'sync-apps-run' {
     $id = [string](@($Rest | Where-Object { $_ -match '^[0-9a-f]{8}$' }) | Select-Object -First 1)
-    Cmd-SyncApps -Retry:($Rest -contains 'retry') -Only $id -RemovalsOnly:($Rest -contains 'removals')
+    $src = [string](@($Rest | Where-Object { $_ -match '^source=(https?://[A-Za-z0-9.:-]+)$' } | ForEach-Object { $_.Substring(7) }) | Select-Object -First 1)
+    Cmd-SyncApps -Retry:($Rest -contains 'retry') -Only $id -RemovalsOnly:($Rest -contains 'removals') -Source $src
   }
   'update' { Cmd-Update }
   'optimize' { Invoke-AsSystem 'optimize-run' 120 }   # remove preinstalled apps again (new list after an update)

@@ -1,0 +1,24 @@
+{
+  "title": "Camp Plan",
+  "subtitle": "Formaty dokumentów i listy · Obóz · LibreOffice Writer · ODT, DOCX, PDF · quiz",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Task Page",
+      "script": "4-sciaga.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Closes LibreOffice on the student PC (unsaved changes are lost) and removes the Materiały - obóz and Obóz folders, the task file, the quiz and the lesson documents saved in Documents from the student desktop. Run Check first: the scores are not kept anywhere else."
+    }
+  ]
+}

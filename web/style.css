@@ -337,3 +337,31 @@ textarea { resize: vertical; line-height: 1.45; }
 .step-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--secondary); }
 .step.destructive { color: var(--destructive); }
 .step.guide { margin-left: auto; padding: 4px 14px; min-height: 28px; }
+
+/* Journal */
+.j-bar { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.j-bar label { display: grid; gap: 4px; font-size: 12px; color: var(--secondary); min-width: 120px; }
+.j-bar .grow { flex: 1; min-width: 200px; }
+.j-bar h2 { margin: 0; }
+.small { font-size: 12px; }
+.jtable td { vertical-align: top; }
+.jtable td:nth-child(2), .jtable td:nth-child(3) { font-family: inherit; font-size: inherit; }
+.jtable tr.absent td { color: var(--secondary); }
+.jtable .grade { font-weight: 650; font-variant-numeric: tabular-nums; }
+.jtable .grade.set { color: var(--accent-text); }
+.jtable .flags { display: flex; flex-wrap: wrap; gap: 4px; }
+.flag { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--fill-strong); color: var(--text); white-space: nowrap; }
+.flag.warn { background: var(--restricted-bg); color: var(--restricted); }
+.jtable td:last-child { white-space: nowrap; }
+.jtable .result { font-size: 11px; color: var(--secondary); max-width: 260px; }
+.j-classes { display: flex; flex-wrap: wrap; gap: 8px; }
+.j-edit { display: grid; gap: 10px; }
+.j-edit label { display: grid; gap: 4px; font-size: 12px; color: var(--secondary); }
+.j-profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.j-profile { display: grid; gap: 8px; }
+.j-profile h3 { margin: 0; }
+.j-grid { display: grid; grid-template-columns: auto 80px; gap: 6px 10px; align-items: center; font-size: 13px; }
+.j-grid input, .j-grid select { padding: 4px 8px; }
+.j-classmap { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+.j-classmap label { display: flex; align-items: center; gap: 6px; }
+.j-classmap select { width: auto; padding: 3px 6px; }

@@ -1,3 +1,36 @@
+# School Lab: classroom panel for 20 Windows 10 PCs
+
+A computer teacher's tool for a real school lab: 20 student PCs (Windows 10) and a teacher's Mac.
+It is used every day for grades 5–11. It controls the PCs, runs ready-made lessons and grades the work automatically.
+
+**Stack:** Python 3 standard library only (no packages) on the Mac, Windows PowerShell 5.1 on the PCs, SSH between them, plain HTML/CSS/JS in the browser.
+About 14,500 lines of Python, PowerShell and JavaScript, written together with [Claude Code](https://claude.com/claude-code).
+
+### What it does
+
+- **Classroom control:** live screen thumbnails, internet on/off and allowed-sites list, blank screen, messages, student access switches (Settings, Task Manager, USB…), close apps, install programs on all PCs at once, restart and shut down.
+- **Lessons:** each lesson is a folder with `lesson.json` and PowerShell steps: *Prepare* puts the task files on every desktop, *Check* grades the work and prints `wynik: X/Y`, *Task Page* shows the tasks with "How to do it?" steps, and *Clean Up* removes everything. Some lessons start a small helper service on the Mac, for example a class mail server or a Drive-like class cloud with sharing, version history and a quiz.
+- **Lenient checks:** the checks accept what children really do: typos, Cyrillic names, files saved in the wrong folder, a translation into the wrong language. The point counts, and a note shows the teacher what was different. Copied work shows up as the same fingerprint on two PCs.
+- **Class journal:** a sign-in window on each PC (two students at one PC type both names), automatic attendance and lateness, grades on the Polish 1–6 and Ukrainian 1–12 scales, and teacher overrides with a note.
+- **Self-tests:** every lesson has a self-test that plays many made-up students (careful, sloppy, lazy) on a test PC.
+
+### Lessons
+
+| Grade | Lessons |
+|---|---|
+| 5 | Treasure Island (files, folders, shortcuts), Files & Folders, Class Newspaper (Paint, Notepad, Calculator) |
+| 6 | Camp Plan (ODT/DOCX/PDF, lists in LibreOffice Writer), Presentations, My Slide Show |
+| 7 | E-mail (class mail server, phishing, netiquette), Class Cloud (cloud services and online translators) |
+| 8 | Backups, Archives, Parcel Locker (7-Zip: passwords, split archives, SFX) |
+| 9 | Accessibility, Computer Service (system info, drivers, licences, uninstalling) |
+| 10 | Information Security, OSINT (digital footprint) |
+| 11 | First Web Page, Mini Website (HTML/CSS) |
+
+Student-facing text is in Polish, the panel is in English, and the teacher guides are in Russian.
+Secrets and student data are never in the repository: `data/` (SSH key, panel password, class lists, grades) stays on the teacher's Mac. The panel key is copied to a second Mac as the encrypted `data.enc`, and the OSINT answer keys are in the encrypted `lessons.enc`.
+
+---
+
 # Компьютерный класс: Windows 10 + панель управления
 
 Состав:

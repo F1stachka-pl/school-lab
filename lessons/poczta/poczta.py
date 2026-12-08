@@ -352,6 +352,13 @@ MISJA_KEY = [
     ("2001", [r"2001"]),
 ]
 
+# A link to the right page also answers the question (the teacher counts links, not words).
+MISJA_LINK = [r"brzechw", r"rysy|najwyzsz|szczyt", r"sklodowsk|curie|nobel", r"canberr|australi",
+              r"mur.?chin|great.?wall|wielki.?mur", r"wiki/wikipedia\b|historia.?wikipedii"]
+
+MISJA_UK = [r"бжехв|брехв", r"рис[иаі]", r"1911.{0,40}хімі|хімі.{0,40}1911|склодовськ|кюрі", r"канбер",
+            r"міф|фейк|неправд|не видно|китайськ.{0,5}стін", r"2001|вікіпеді[яї]"]
+
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s.lower().replace("ł", "l"))
@@ -363,6 +370,23 @@ def own_text(body):
     return re.split(r"\n\s*-{3,}", body, 1)[0].strip()
 
 
+def written_text(m):
+    """What the student wrote: the own text above the quote, plus lines typed or changed inside
+    the quote (many answer between the questions of the quoted mail)."""
+    own = own_text(m["body"])
+    orig = next((o for o in db["msgs"] if m["reply"] and o["id"] == m["reply"]), None)
+    if not orig or len(own) == len(m["body"].strip()):
+        return own
+    old = {l.strip() for l in orig["body"].splitlines()}
+    quote = re.split(r"\n\s*-{3,}", m["body"], 1)[1].splitlines()[1:]
+    new = []
+    for l in (l.strip() for l in quote):
+        if l and l not in old:   # a question with the answer added after it: keep only the answer
+            q = max((o for o in old if len(o) > 10 and l.startswith(o)), key=len, default="")
+            new.append(l[len(q):])
+    return "\n".join([own] + new).strip()
+
+
 def netiquette(m, addr):
     """Missing netiquette points of a mail to the teacher (empty list = all good)."""
     text = own_text(m["body"])
@@ -372,8 +396,14 @@ def netiquette(m, addr):
         miss.append("temat")
     if not lines or not re.match(r"(dzien dobry|szanown|dobry wieczor)", norm(lines[0])):
         miss.append("powitanie")
-    first = norm(user(addr)["name"].split()[0]) if user(addr)["name"].split() else "?"
-    if not any(first in norm(l) for l in lines[-3:]):
+    # Signature: a word of the student's name (or the start of a login like "ivankhandogii"),
+    # or a last line that looks like a name: 1-4 capitalised words, e.g. "Dmytro Kozlov".
+    words = [norm(w) for w in user(addr)["name"].split() if len(w) >= 3]
+    words += [w[:3] for w in words if len(w) >= 5]   # Lytvyn = Lytwyn
+    tail = [norm(l) for l in lines[-3:]]
+    looks = bool(lines) and re.fullmatch(r"([A-ZĄĆĘŁŃÓŚŹŻА-ЯІЇЄҐ][^\W\d_]+[ .]*){1,4}", lines[-1]) \
+        and not re.search(r"pozdraw|dziekuj|dzien dobry", tail[-1])
+    if not looks and not any(w in l for w in words for l in tail):
         miss.append("podpis")
     shout = [w for w in re.findall(r"[^\W\d_]{3,}", m["subject"] + " " + text) if w.isupper()]
     if len(shout) > 2:
@@ -386,27 +416,32 @@ def lesson2(addr):
     u, l2 = user(addr), db["lesson"].get("m2", {})
     sent = [m for m in db["msgs"] if m["from"] == addr]
     r = {}
-    rep = [m for m in sent if m["reply"] == l2.get("misja") and TEACHER in m["to"] + m["cc"] + m["bcc"]]
-    best, links, miss = 0, 0, ["brak odpowiedzi"]
-    for m in rep:
-        t = norm(own_text(m["body"]))
-        n = sum(all(re.search(p, t) for p in pats) for _, pats in MISJA_KEY)
-        if n >= best:
-            best = n
-            links = len(set(re.findall(r"\b((?:[\w-]+\.)+(?:pl|com|org|edu|gov|net|info|eu|au))\b", t)) - {"klasa.lab"})
-            miss = netiquette(m, addr)
+    # Mission answers: the reply to the mission and any other mail to the teacher (some students
+    # send one new mail per question), read together. Not the Kuba mail or a reply to it.
+    rep = [m for m in sent if TEACHER in m["to"] + m["cc"] + m["bcc"] and not m["fwd"]
+           and m["reply"] not in (l2.get("popraw"), l2.get("haslo"), l2.get("lancuszek"))
+           and (m["reply"] == l2.get("misja") or not re.search(r"kartkow|dwoj", norm(m["subject"] + " " + m["body"])))]
+    t = norm(" ".join(written_text(m) for m in rep))
+    urls = norm(urllib.parse.unquote(" ".join(re.findall(r"https?://\S+", " ".join(written_text(m) for m in rep)))))
+    # Ukrainian answers and uk.wikipedia links: norm() drops Cyrillic, so they are read as is.
+    uk = urllib.parse.unquote(" ".join(written_text(m) for m in rep)).lower()
+    best = sum(all(re.search(p, t) for p in pats) or bool(urls and re.search(lp, urls)) or bool(re.search(cp, uk))
+               for (_, pats), lp, cp in zip(MISJA_KEY, MISJA_LINK, MISJA_UK))
+    links = len(set(re.findall(r"\b((?:[\w-]+\.)+(?:pl|com|org|edu|gov|net|info|eu|au))\b", t)) - {"klasa.lab"})
+    miss = min((netiquette(m, addr) for m in rep), key=len, default=["brak odpowiedzi"])
     r["Misja: odpowiedzi"] = (best >= 5, "%d/6" % best)
     r["Linki do źródeł (min. 3)"] = (links >= 3, str(links))
     r["Netykieta w odpowiedzi"] = (bool(rep) and not miss, "brak: " + ", ".join(miss) if miss else "OK")
-    fix = [m for m in sent if TEACHER in m["to"] + m["cc"] and not m["reply"] and not m["fwd"]
-           and re.search(r"kartkow|ocen|dwoj|\b2\b", norm(m["subject"] + " " + m["body"]))]
+    # The fixed Kuba mail: a new mail or a reply to the task, only the student's own text counts.
+    fix = [m for m in sent if TEACHER in m["to"] + m["cc"] and m["reply"] in ("", None, l2.get("popraw"))
+           and not m["fwd"] and re.search(r"kartkow|ocen|dwoj|\b2\b", norm(m["subject"] + " " + written_text(m)))]
     fmiss = ["brak maila"]
     for m in fix:
         x = netiquette(m, addr)
-        t = norm(m["subject"] + " " + m["body"])
-        if re.search(r"[!?]{2,}|😡", m["subject"] + m["body"]):
+        t = norm(m["subject"] + " " + written_text(m))
+        if re.search(r"[!?]{2,}|😡", m["subject"] + written_text(m)):
             x.append("bez !!! i ???")
-        if not re.search(r"prosz|czy (moglab|moglby|moze|mozna|moglaby)|uprzejm", t):
+        if not re.search(r"prosz|przeprasz|pszeprasz|chcial|czy (moglab|moglby|moglib|moze|mozna|moglaby|mozemy)|uprzejm", t):
             x.append("grzeczna prośba")
         if re.search(r"siema|odpisz szybko", t):
             x.append("niegrzeczne słowa")

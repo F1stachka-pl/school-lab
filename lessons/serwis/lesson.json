@@ -1,0 +1,24 @@
+{
+  "title": "Computer Service",
+  "subtitle": "Podsumowanie: oprogramowanie, system, sterowniki, licencje, odinstalowanie, ułatwienia dostępu · raport · quiz",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Task Page",
+      "script": "4-sciaga.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Removes the report, the quiz, the task files, the Materiały - serwis folder and what is left of Super Pasek from the student PC, and restores the text size saved at Prepare (the student sees it after signing in again). Run Check first: the scores are not kept anywhere else."
+    }
+  ]
+}

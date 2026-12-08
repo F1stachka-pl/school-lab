@@ -1,0 +1,24 @@
+{
+  "title": "Class Newspaper",
+  "subtitle": "Programy użytkowe · Gazetka klasowa · Paint, Notatnik, Kalkulator · quiz",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Task Page",
+      "script": "4-zadanie.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Removes the Skrzynka redakcji and Gazetka folders, the task file, the quiz, the Calculator shortcut made in this lesson from the student desktop and the lesson files from the Recycle Bin. Run Check first: the scores are not kept anywhere else."
+    }
+  ]
+}

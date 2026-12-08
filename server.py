@@ -37,6 +37,8 @@ DATA = os.path.join(ROOT, "data")
 WEB = os.path.join(ROOT, "web")
 AGENT = os.path.join(ROOT, "agent")
 FILES = os.path.join(ROOT, "files")
+import journal as journal_mod
+
 PORT = int(os.environ.get("LAB_PORT", "8765"))
 KEY = os.path.join(DATA, "id_ed25519")
 KNOWN = os.path.join(DATA, "known_hosts")
@@ -71,6 +73,7 @@ sessions = set()
 setup_open_until = 0.0
 SETUP_OPEN_SECONDS = 2 * 3600
 pool = ThreadPoolExecutor(max_workers=64)        # jobs (some run for hours)
+JOURNAL = None   # journal.Journal: attendance and grades, made in setup()
 poll_pool = ThreadPoolExecutor(max_workers=24)   # status polls: never wait behind jobs
 downloads = []   # programs being downloaded from a link: [{id, name, url, got, total, error}]
 
@@ -123,6 +126,8 @@ def setup():
     os.makedirs(APPS_DIR, exist_ok=True)
     apps.extend(load_json(APPS, []))
     os.makedirs(SHARE_DIR, exist_ok=True)
+    global JOURNAL
+    JOURNAL = journal_mod.Journal(DATA, {"lessons": load_lessons, "host_info": host_info, "run_check": journal_check})
 
 
 def lan_addresses():
@@ -338,6 +343,8 @@ def poller():
                 names = list(hosts)
             for n in names:
                 request_poll(n)
+            if JOURNAL:
+                JOURNAL.tick()
         except Exception as e:   # one bad moment must not stop polling for good
             print("poller: %r" % e, flush=True)
         time.sleep(1)
@@ -379,6 +386,8 @@ def heartbeat(name, body, ip):
                 and now - auto_update_at.get(name, 0) > AUTO_UPDATE_EVERY:
             auto_update_at[name] = now
             run = "self-update"
+        elif JOURNAL and JOURNAL.wants_signin(name, st.get("user")):
+            run = "signin"
     if moved or not was_online:
         request_poll(name, force=True)
     return {"ok": True, "run": run} if run else {"ok": True}
@@ -405,9 +414,22 @@ def ps_command(script):
            "$z=[IO.Compression.GZipStream]::new([IO.MemoryStream]::new([Convert]::FromBase64String('%s')),"
            "[IO.Compression.CompressionMode]::Decompress);"
            "& ([scriptblock]::Create([IO.StreamReader]::new($z,[Text.Encoding]::UTF8).ReadToEnd()))\"" % blob)
-    if len(cmd) > 8000:
-        raise ValueError("The command is too long")
-    return cmd
+    if len(cmd) <= 8000:
+        return cmd
+    # Longer still (lessons with the shared check helpers and self-tests): the script goes
+    # through SSH standard input as Base64, a short stub reads and runs it.
+    stub = ('powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "'
+            "$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()));"
+            "& ([scriptblock]::Create($t))\"")
+    return StdinCommand(stub, base64.b64encode(script.encode("utf-8")).decode())
+
+
+class StdinCommand(str):
+    """A remote command line that also has text for the command's standard input."""
+    def __new__(cls, cmd, stdin):
+        obj = super().__new__(cls, cmd)
+        obj.stdin = stdin
+        return obj
 
 
 # Everything a script prints, including errors and Write-Host, comes back as plain text.
@@ -417,7 +439,7 @@ $global:LabOk = $true
 try {
   & {
 %s
-  } *>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $global:LabOk = $false }; $_ } | Out-String -Stream -Width 220
+  } *>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $global:LabOk = $false }; $_ } | Out-String -Stream -Width 4000
 } catch { $global:LabOk = $false; Write-Output ('ERROR: ' + $_.Exception.Message) }
 if (-not $global:LabOk) { exit 1 }
 exit 0
@@ -486,10 +508,30 @@ def lesson_script(lid, step):
                 return f.read()
         except OSError:
             raise ValueError("Lesson file missing: %s/%s" % (lid, n))
-    text = read(name)
+    return expand_script(lid, read(name), read)
+
+
+def expand_script(lid, text, read, depth=0):
+    """#HEAD, #TIME and #SCAN become the lesson's _head.ps1, _time.ps1, _scan.ps1; #LIB becomes
+    lessons/_lib.ps1 (helpers for checks that forgive typos). A self-test pulls in another
+    lesson's step with "#INCLUDE <lesson>/<script> AS $Name": $Name = { the step, with its own #HEAD }."""
     for tag, part in (("#HEAD\n", "_head.ps1"), ("#TIME\n", "_time.ps1"), ("#SCAN\n", "_scan.ps1")):
         if tag in text:
             text = text.replace(tag, read(part))
+    if "#LIB\n" in text:
+        with open(os.path.join(LESSONS, "_lib.ps1"), encoding="utf-8") as f:
+            text = text.replace("#LIB\n", f.read() + "\n")
+
+    def include(m):
+        other, script, var = m.group(1), m.group(2), m.group(3)
+        if depth > 1 or not os.path.isfile(os.path.join(LESSONS, other, script)):
+            raise ValueError("Lesson file missing: %s/%s" % (other, script))
+
+        def read_other(n):
+            with open(os.path.join(LESSONS, other, n), encoding="utf-8") as f:
+                return f.read()
+        return "%s = {\n%s\n}" % (var, expand_script(other, read_other(script), read_other, depth + 1))
+    text = re.sub(r"^#INCLUDE ([a-z0-9-]+)/([A-Za-z0-9_.-]+\.ps1) AS (\$[A-Za-z]+)[ \t]*$", include, text, flags=re.M)
     return text.strip()
 
 
@@ -741,8 +783,18 @@ def run_on_host_now(job, name, remote):
         return
     timeout = LONG_ACTIONS.get(job["action"], 30)
     try:
+        feed = getattr(remote, "stdin", None)
         p = subprocess.Popen(ssh_cmd(host, remote), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             stdin=subprocess.PIPE if feed else None,
                              text=True, encoding="utf-8", errors="replace", bufsize=1)
+        if feed:
+            def send():
+                try:
+                    p.stdin.write(feed + "\n")
+                    p.stdin.close()
+                except OSError:
+                    pass
+            threading.Thread(target=send, daemon=True).start()
     except OSError as e:
         entry.update(state="fail")
         entry["log"].append(str(e))
@@ -763,6 +815,12 @@ def run_on_host_now(job, name, remote):
     entry["state"] = "ok" if ok else "fail"
     if not ok:
         entry["log"].append("Exit code %d" % rc)
+    # Also when the step failed: one stray PowerShell error must not cost the student the grade.
+    if job["action"] == "lesson" and JOURNAL:
+        try:
+            JOURNAL.on_check(job, name, list(entry["log"]))
+        except Exception as e:   # the journal must never break a lesson step
+            print("journal: %r" % e, flush=True)
     with state_lock:
         e = expected.get(name, {}).get(job["id"])
         if e and ok:
@@ -1282,11 +1340,39 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 return self.send_bytes(str(e).encode(), "text/plain; charset=utf-8", 404)
 
+        if path == "/signin":   # sign-in window on a student PC (screen key)
+            q = self.query()
+            name = q.get("name", [""])[0]
+            if not screen_key_ok(name, q.get("k", [""])[0]):
+                return self.send_error(403)
+            return self.send_json(JOURNAL.signin_state(name))
+
         # Teacher-facing API
         if not path.startswith("/api/"):
             return self.send_error(404)
         if not self.authed():
             return self.send_json({"error": "auth"}, 401)
+        if path == "/api/journal":
+            sid = self.query().get("id", [""])[0]
+            out = JOURNAL.summary()
+            if sid:
+                with JOURNAL.lock:
+                    s = JOURNAL.session(sid)
+                    out["session"] = JOURNAL.view(s) if s else None
+            return self.send_json(out)
+        if path == "/api/journal/csv":
+            try:
+                text = JOURNAL.csv(self.query().get("id", [""])[0])
+            except ValueError as e:
+                return self.send_json({"error": str(e)}, 404)
+            data = text.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="dziennik.csv"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path == "/api/state":
             with state_lock:
                 out = []
@@ -1377,6 +1463,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(400)
             screen_cache[name] = (time.time(), data, "image/jpeg")
             return self.send_bytes(b"ok", "text/plain")
+        if path == "/signin":
+            q = self.query()
+            name = q.get("name", [""])[0]
+            if not screen_key_ok(name, q.get("k", [""])[0]):
+                return self.send_error(403)
+            try:
+                return self.send_json(JOURNAL.signin(name, str(self.body().get("text", ""))))
+            except ValueError:
+                return self.send_error(400)
         if path == "/api/heartbeat":
             q = self.query()
             name = q.get("name", [""])[0]
@@ -1476,6 +1571,31 @@ class Handler(BaseHTTPRequestHandler):
             body = self.body()
         except ValueError:
             return self.send_json({"error": "bad json"}, 400)
+        if path.startswith("/api/journal/"):
+            what = path[len("/api/journal/"):]
+            try:
+                if what == "start":
+                    JOURNAL.start(str(body.get("klasa", "")), str(body.get("lesson", "")))
+                elif what == "end":
+                    JOURNAL.end()
+                elif what == "check":
+                    JOURNAL.run_check_now()
+                elif what == "class":
+                    JOURNAL.set_class(body.get("klasa", ""), body.get("text", ""))
+                elif what == "config":
+                    JOURNAL.set_config(body)
+                elif what == "grade":
+                    JOURNAL.override(str(body.get("id", "")), str(body.get("name", "")), body.get("pl"),
+                                     body.get("ua"), str(body.get("note", "")))
+                elif what == "assign":
+                    JOURNAL.assign(str(body.get("id", "")), str(body.get("name", "")), str(body.get("pc", "")))
+                elif what == "delete":
+                    JOURNAL.delete(str(body.get("id", "")))
+                else:
+                    return self.send_error(404)
+            except (ValueError, TypeError, KeyError) as e:
+                return self.send_json({"error": str(e) or "Bad request"}, 400)
+            return self.send_json(dict(JOURNAL.summary(), ok=True))
         if path == "/api/apps/add_url":
             url = str(body.get("url", "")).strip()
             if not URL_RE.match(url):
@@ -1588,6 +1708,18 @@ class Handler(BaseHTTPRequestHandler):
                     sessions.discard(v)
             return self.send_json({"ok": True})
         return self.send_error(404)
+
+
+def host_info(name):
+    with state_lock:
+        st = status.get(name, {})
+        return {"online": bool(st.get("online")), "user": st.get("user", "")}
+
+
+def journal_check(names, lesson, step, sid):
+    st = lesson["steps"][step]
+    start_job("lesson", names, {"lesson": lesson["id"], "step": step, "title": lesson.get("title", ""),
+                                "label": st.get("label", "Check"), "session": sid, "journal": True})
 
 
 def main():

@@ -1,0 +1,28 @@
+{
+  "title": "Mini Website",
+  "subtitle": "Witryna z 3 stron · menu, tabela, kotwice, wspólny CSS · Witryna",
+  "steps": [
+    {
+      "label": "Prepare",
+      "script": "1-przygotuj.ps1"
+    },
+    {
+      "label": "Check",
+      "script": "2-sprawdz.ps1"
+    },
+    {
+      "label": "Update Cheat Sheet",
+      "script": "4-sciaga.ps1"
+    },
+    {
+      "label": "Basics Cheat Sheet",
+      "script": "5-stara-sciaga.ps1"
+    },
+    {
+      "label": "Clean Up…",
+      "script": "3-sprzatnij.ps1",
+      "destructive": true,
+      "confirm": "Closes Visual Studio Code on the student PC (unsaved changes are lost) and removes the \"Witryna\" folder and the task file from the student desktop. Run Check first: the students' sites are not kept anywhere else."
+    }
+  ]
+}

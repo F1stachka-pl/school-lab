@@ -1,0 +1,24 @@
+{
+  "title": "Self-Tests",
+  "subtitle": "Only on a test computer · each test plays many made-up students",
+  "steps": [
+    {
+      "label": "Test Gazetka…",
+      "script": "gazetka.ps1",
+      "destructive": true,
+      "confirm": "Only on a test computer: runs Prepare, a made-up student's work, Check and Clean Up 14 times on the student desktop. Any Gazetka lesson files there are lost. Takes about 3 minutes."
+    },
+    {
+      "label": "Test Obóz…",
+      "script": "oboz.ps1",
+      "destructive": true,
+      "confirm": "Only on a test computer: runs Prepare, a made-up student's work, Check and Clean Up 8 times on the student desktop, and closes LibreOffice there. Any Obóz lesson files there are lost. Takes about 2 minutes."
+    },
+    {
+      "label": "Test Serwis…",
+      "script": "serwis.ps1",
+      "destructive": true,
+      "confirm": "Only on a test computer: runs Prepare, a made-up student's work, Check and Clean Up 4 times, installs and removes Super Pasek and changes the student's text size (restored at the end). Any Serwis lesson files there are lost."
+    }
+  ]
+}
